@@ -1,0 +1,1721 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>内容运营工作台</title>
+    <script>
+        function __loadCDN(src, type){
+            if(type === 'js'){
+                var s = document.createElement('script');
+                s.src = src;
+                document.head.appendChild(s);
+            } else {
+                var l = document.createElement('link');
+                l.rel = 'stylesheet';
+                l.href = src;
+                document.head.appendChild(l);
+            }
+        }
+    </script>
+    <script src="assets/tailwind.min.js" onerror="__loadCDN('https://cdn.tailwindcss.com','js')"></script>
+    <link rel="stylesheet" href="assets/font-awesome.min.css" onerror="__loadCDN('https://cdn.jsdelivr.net/npm/font-awesome@4.7.0/css/font-awesome.min.css','css')">
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        primary: '#D96B83',      // 马卡龙玫瑰
+                        primarydeep: '#C75B73',  // 玫瑰深色（hover）
+                        ytred: '#E26D5A',        // 珊瑚
+                        warnyellow: '#E8B45A',   // 香草黄油
+                        succgreen: '#7FB89A',    // 鼠尾草
+                        lightbg: '#FBF8F3',      // 奶油浅底
+                        ytgray: '#FAF5EE',       // 奶油卡片
+                        sky: { 50:'#F2EBF9', 100:'#E6DBF2', 300:'#C9AEDF', 400:'#B394D6', 600:'#8B6BB5' },
+                        amber: { 50:'#FDF4E3', 100:'#FAE8C8', 400:'#E9B96B', 500:'#D9A24B', 600:'#C68A3A', 700:'#A9702C' },
+                        green: { 50:'#E9F5EF', 100:'#D8EEE2', 600:'#5C9E82', 700:'#4A876D' },
+                        red: { 50:'#FBEAE7', 100:'#F7DCD7', 400:'#E08A7A', 500:'#D46A58', 600:'#C2564A' },
+                        slate: { 50:'#F8F5F1', 100:'#F0EBE4', 200:'#E3DBD1', 300:'#D0C6BA', 400:'#AB9E90', 500:'#8C8072', 600:'#6D6359', 700:'#554D45', 800:'#463F38', 900:'#2F2A25' },
+                        gray: { 50:'#FAF8F5', 100:'#F2EEE8', 200:'#E5DED4', 300:'#D4CABD', 400:'#B4A898', 500:'#978A7B', 600:'#7B6F62', 700:'#60574D', 800:'#47403A', 900:'#2C2722' }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background: linear-gradient(180deg, #FBF7F1 0%, #F6EEE3 100%);
+            font-family: "PingFang SC", "Microsoft YaHei", "Hiragino Sans GB", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        }
+        h1::before {
+            content: "";
+            display: inline-block;
+            width: 14px;
+            height: 14px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #D96B83, #E8B45A);
+            box-shadow: 0 2px 6px rgba(217,107,131,0.35);
+            margin-right: 10px;
+            vertical-align: -2px;
+        }
+        html, body { height: 100%; overflow: hidden; }
+        body { display: flex; flex-direction: column; }
+        .card-shadow {
+            box-shadow: 0 8px 28px rgba(190,155,130,0.10);
+            border: 1px solid rgba(228,214,197,0.60);
+            border-radius: 1.15rem;
+        }
+        body .card-shadow { border-radius: 1.15rem; }
+        .card-hover { transition: all 0.24s ease; }
+        .card-hover:hover { box-shadow: 0 14px 36px rgba(190,155,130,0.16); }
+        .skeleton {
+            background: linear-gradient(90deg,#EFE7DC 25%,#F8F2EA 50%,#EFE7DC 75%);
+            background-size: 200% 100%;
+            animation: skeleton-loading 1.4s infinite;
+            border-radius: 0.6rem;
+        }
+        @keyframes skeleton-loading { 0% { background-position: 200% 0; } 100% { background-position: -200% 0; } }
+        .fade-in { animation: fadeIn 0.4s ease forwards; }
+        @keyframes fadeIn { from { opacity:0; transform: translateY(4px); } to { opacity:1; transform: translateY(0); } }
+        .progress-bar-item { height:8px; border-radius:999px; }
+        .tag-btn {
+            border:1px solid #E5D9CC; border-radius:999px; padding:6px 12px;
+            transition:0.2s; background:#fff; cursor:pointer; user-select:none; color:#6D6359;
+        }
+        .tag-btn.active {
+            background-color:#D96B83; color:white; border-color:#D96B83;
+            box-shadow: 0 4px 12px rgba(217,107,131,0.28);
+        }
+        body .tab-panel { display:none; min-height:0; overflow:hidden; }
+        body .tab-panel.active { display:grid; grid-auto-rows: minmax(0,1fr); }
+        .tab-col { min-height:0; overflow-y:auto; }
+        .nav-tab-item { border-radius:999px; }
+        .nav-tab-item.active {
+            background-color:#D96B83; color:#fff;
+            box-shadow: 0 4px 12px rgba(217,107,131,0.28);
+        }
+        .draggable-item { cursor: grab; }
+        .draggable-item:active { cursor: grabbing; }
+        .calendar-drop-area {
+            border:2px dashed #E3D5C6; min-height:96px; transition:0.2s;
+            border-radius:0.8rem; background:#FFFDFA;
+        }
+        .calendar-drop-area.active-drop { border-color:#D96B83; background:rgba(217,107,131,0.07); }
+        ::-webkit-scrollbar { width:6px; height:6px; }
+        ::-webkit-scrollbar-thumb { background:#E3D6C9; border-radius:999px; }
+        ::-webkit-scrollbar-thumb:hover { background:#CDBCAB; }
+        .modal-mask {
+            position:fixed; inset:0; background:rgba(74,60,48,0.35);
+            display:flex; align-items:center; justify-content:center; z-index:100;
+            backdrop-filter:blur(3px);
+        }
+        .modal-mask.hidden { display:none; }
+        .modal-box { max-height:88vh; overflow-y:auto; }
+        body .modal-box { border-radius:1.25rem; box-shadow:0 24px 60px rgba(120,96,80,0.20); }
+        .cal-cell { min-height:64px; background:#FFFDFA; border-radius:0.8rem; }
+        .cal-cell.today { background:rgba(217,107,131,0.08); border-color:#D96B83 !important; }
+        .schedule-chip { cursor:pointer; }
+        .schedule-chip:hover { filter: brightness(0.96); }
+        .empty-hint { color:#B3A797; text-align:center; padding:1.5rem 0; font-size:0.85rem; }
+        body input.rounded, body select.rounded, body textarea.rounded { border-radius:0.75rem; border-color:#E2D7CA; }
+        body button.rounded, body button.rounded-lg { border-radius:999px; }
+        body .bg-primary { transition: background-color .2s ease; }
+        body .bg-primary:hover { background-color:#C75B73; }
+        #toastBox > div { border-radius:999px; box-shadow:0 10px 28px rgba(120,96,80,0.22); }
+        input::placeholder, textarea::placeholder { color:#C9BCAD; }
+        body input:focus, body select:focus, body textarea:focus { outline:none; }
+    </style>
+</head>
+<body class="text-slate-800">
+<div class="max-w-[1540px] mx-auto px-6 py-5 w-full flex-1 min-h-0 flex flex-col">
+
+    <!-- ============ 顶部标题栏 ============ -->
+    <header class="mb-6 shrink-0">
+        <div class="flex items-center justify-between mb-4 flex-wrap gap-3">
+            <div class="flex items-center gap-3">
+                <h1 class="text-xl font-semibold">内容运营工作台</h1>
+                <span id="demoBadge" class="hidden text-xs px-2 py-0.5 rounded bg-amber-100 text-amber-700">演示数据模式</span>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="openSettings()" class="border border-gray-300 px-4 py-1.5 rounded hover:bg-ytgray transition flex items-center gap-2">
+                    <i class="fa fa-cog"></i> API 设置
+                </button>
+                <button onclick="exportBackup()" class="border border-gray-300 px-4 py-1.5 rounded hover:bg-ytgray transition flex items-center gap-2">
+                    <i class="fa fa-download"></i> 备份数据
+                </button>
+                <button onclick="document.getElementById('backupImportInput').click()" class="border border-gray-300 px-4 py-1.5 rounded hover:bg-ytgray transition flex items-center gap-2">
+                    <i class="fa fa-upload"></i> 恢复备份
+                </button>
+                <input type="file" id="backupImportInput" accept=".json" class="hidden" onchange="importBackup(event)">
+            </div>
+        </div>
+        <!-- 顶部 Tab 导航 -->
+        <div class="flex gap-1 bg-white rounded-lg overflow-hidden card-shadow flex-wrap">
+            <button class="nav-tab-item active px-6 py-3 font-medium transition" data-tab="tab-collect">素材采集</button>
+            <button class="nav-tab-item px-6 py-3 font-medium transition hover:bg-ytgray" data-tab="tab-hot">热点分析</button>
+            <button class="nav-tab-item px-6 py-3 font-medium transition hover:bg-ytgray" data-tab="tab-generate">内容生成</button>
+            <button class="nav-tab-item px-6 py-3 font-medium transition hover:bg-ytgray" data-tab="tab-review">人工审核</button>
+            <button class="nav-tab-item px-6 py-3 font-medium transition hover:bg-ytgray" data-tab="tab-schedule">排期发布</button>
+        </div>
+    </header>
+
+    <!-- ===================== TAB1：素材采集 ===================== -->
+    <div id="tab-collect" class="tab-panel active grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-6 flex-1 min-h-0">
+        <div class="space-y-5 tab-col pr-1">
+            <!-- 任务配置 -->
+            <div class="bg-white rounded-lg p-5 card-shadow card-hover">
+                <h2 class="font-semibold text-lg mb-4 flex items-center gap-2">
+                    <i class="fa fa-list-ul text-primary"></i>任务配置
+                </h2>
+                <div class="space-y-4">
+                    <div>
+                        <label class="text-sm text-slate-500 block mb-1">赛道/主题关键词</label>
+                        <input id="keyword" type="text" value="AI职场效率工具" class="w-full border border-gray-300 rounded px-3 py-2 outline-none focus:border-primary">
+                    </div>
+                    <div>
+                        <label class="text-sm text-slate-500 block mb-1">内容类型</label>
+                        <select id="contentType" class="w-full border border-gray-300 rounded px-3 py-2 outline-none focus:border-primary">
+                            <option>干货教程</option>
+                            <option>热点评论</option>
+                            <option>产品测评</option>
+                            <option>行业观点</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="text-sm text-slate-500 block mb-1">目标平台（多选）</label>
+                        <div id="platformWrap" class="flex flex-wrap gap-2">
+                            <button type="button" class="tag-btn active" data-val="小红书">小红书</button>
+                            <button type="button" class="tag-btn active" data-val="抖音">抖音</button>
+                            <button type="button" class="tag-btn" data-val="B站">B站</button>
+                            <button type="button" class="tag-btn" data-val="知乎">知乎</button>
+                            <button type="button" class="tag-btn active" data-val="公众号">公众号</button>
+                            <button type="button" class="tag-btn" data-val="X">X</button>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="text-sm text-slate-500 block mb-1">语气风格（多选）</label>
+                        <div id="styleWrap" class="flex flex-wrap gap-2">
+                            <button type="button" class="tag-btn active" data-val="专业理性">专业理性</button>
+                            <button type="button" class="tag-btn" data-val="轻松幽默">轻松幽默</button>
+                            <button type="button" class="tag-btn" data-val="犀利吐槽">犀利吐槽</button>
+                            <button type="button" class="tag-btn" data-val="温柔种草">温柔种草</button>
+                        </div>
+                    </div>
+                    <button id="runAgentBtn" onclick="startTask()" class="w-full bg-primary text-white py-3 rounded font-medium flex items-center justify-center gap-2 mt-2">
+                        <i class="fa fa-play-circle"></i>启动 Agent 任务
+                    </button>
+                    <div class="flex gap-2">
+                        <button onclick="saveCurrentTask()" class="flex-1 border border-gray-300 py-2 rounded hover:bg-ytgray"><i class="fa fa-save"></i>保存任务</button>
+                        <button onclick="exportMarkdown()" class="flex-1 border border-gray-300 py-2 rounded hover:bg-ytgray"><i class="fa fa-download"></i>导出MD</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 采集素材库 -->
+            <div class="bg-white rounded-lg p-5 card-shadow card-hover">
+                <h2 class="font-semibold text-lg mb-4 flex items-center gap-2">
+                    <i class="fa fa-file-text-o text-primary"></i>采集素材库
+                </h2>
+                <div id="materialContainer" class="space-y-3 max-h-[420px] overflow-y-auto"></div>
+            </div>
+
+            <!-- 任务历史 -->
+            <div class="bg-white rounded-lg p-5 card-shadow card-hover">
+                <h2 class="font-semibold text-lg mb-4 flex items-center gap-2">
+                    <i class="fa fa-history text-primary"></i>任务历史
+                </h2>
+                <div id="taskHistoryList" class="max-h-[200px] overflow-y-auto text-sm space-y-2"></div>
+            </div>
+        </div>
+
+        <div class="space-y-5 tab-col pr-1">
+            <div class="bg-white rounded-lg p-5 card-shadow card-hover fade-in">
+                <h2 class="font-semibold text-lg mb-4 flex items-center gap-2">
+                    <i class="fa fa-line-chart text-primary"></i>热点 & 爆款内容分析
+                    <span id="hotDataNote" class="ml-auto text-xs font-normal text-slate-400"></span>
+                </h2>
+                <div class="grid grid-cols-3 gap-4 mb-5">
+                    <div class="bg-sky-50 rounded p-4">
+                        <div class="text-sm text-slate-500">热点话题</div>
+                        <div id="hotTopicNum" class="text-2xl font-bold text-sky-600 mt-1">-</div>
+                        <div class="text-xs text-slate-400">个话题在榜</div>
+                    </div>
+                    <div class="bg-amber-50 rounded p-4">
+                        <div class="text-sm text-slate-500">爆款均值</div>
+                        <div id="hotAvgScore" class="text-2xl font-bold text-amber-600 mt-1">-</div>
+                        <div class="text-xs text-slate-400">热度指数</div>
+                    </div>
+                    <div class="bg-green-50 rounded p-4">
+                        <div class="text-sm text-slate-500">选题方向</div>
+                        <div id="topicDirNum" class="text-2xl font-bold text-green-600 mt-1">-</div>
+                        <div class="text-xs text-slate-400">个可切入角度</div>
+                    </div>
+                </div>
+
+                <h3 class="font-medium mb-3"><i class="fa fa-fire text-ytred"></i>热点话题排行</h3>
+                <div id="hotRankWrap" class="space-y-3 mb-6"></div>
+            </div>
+
+            <div class="bg-white rounded-lg p-5 card-shadow card-hover fade-in">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="font-semibold text-lg flex items-center gap-2">
+                        <i class="fa fa-edit text-primary"></i>多平台生成文案预览
+                    </h2>
+                    <span class="text-sm text-slate-400">共 <span id="platformCount">0</span> 篇</span>
+                </div>
+                <div id="articleWrap" class="grid grid-cols-1 md:grid-cols-2 gap-5"></div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== TAB2：热点分析 ===================== -->
+    <div id="tab-hot" class="tab-panel grid grid-cols-1 lg:grid-cols-[340px_1fr] gap-6 flex-1 min-h-0">
+        <div class="space-y-5 tab-col pr-1">
+            <div class="bg-white rounded-lg p-5 card-shadow">
+                <h2 class="font-semibold mb-4">热点筛选条件</h2>
+                <div class="space-y-3">
+                    <label class="text-sm">监控关键词</label>
+                    <input id="monitorKeywords" class="w-full border border-gray-300 rounded px-3 py-2" placeholder="逗号分隔多个关键词">
+                    <label class="text-sm">热度门槛</label>
+                    <select id="thresholdSel" class="w-full border border-gray-300 rounded px-3 py-2">
+                        <option value="60">≥60 中等热度</option>
+                        <option value="80" selected>≥80 高热度</option>
+                        <option value="90">≥90 爆款热点</option>
+                    </select>
+                    <label class="text-sm">监控平台</label>
+                    <div id="hotPlatformWrap" class="flex flex-wrap gap-2">
+                        <span class="tag-btn active">小红书</span>
+                        <span class="tag-btn active">抖音</span>
+                        <span class="tag-btn">知乎</span>
+                    </div>
+                    <button onclick="refreshHotData()" class="w-full bg-primary text-white py-2 rounded mt-3">刷新热点数据</button>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg p-5 card-shadow">
+                <h2 class="font-semibold mb-3">高潜力选题库</h2>
+                <div id="topicIdeasList" class="space-y-2 text-sm max-h-[350px] overflow-y-auto"></div>
+            </div>
+        </div>
+        <div class="space-y-5 tab-col pr-1">
+            <div class="bg-white rounded-lg p-5 card-shadow">
+                <h2 class="font-semibold mb-4">关键词热度趋势曲线图</h2>
+                <div id="hotTrendChart" class="w-full h-[300px]"></div>
+            </div>
+            <div class="bg-white rounded-lg p-5 card-shadow">
+                <h2 class="font-semibold mb-4">对标竞品账号分析</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full text-sm min-w-[640px]">
+                        <thead class="border-b border-gray-200">
+                            <tr class="text-slate-500">
+                                <th class="text-left py-2">账号名称</th>
+                                <th class="text-left py-2">粉丝量级</th>
+                                <th class="text-left py-2">高频爆款选题</th>
+                                <th class="text-left py-2">更新节奏</th>
+                                <th class="text-left py-2">平均互动</th>
+                            </tr>
+                        </thead>
+                        <tbody id="competitorTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== TAB3：内容生成 ===================== -->
+    <div id="tab-generate" class="tab-panel grid grid-cols-1 lg:grid-cols-[360px_1fr] gap-6 flex-1 min-h-0">
+        <div class="space-y-5 tab-col pr-1">
+            <div class="bg-white rounded-lg p-5 card-shadow">
+                <h2 class="font-semibold mb-4">文案微调配置</h2>
+                <div class="space-y-3">
+                    <label class="text-sm">目标发布平台</label>
+                    <select id="genPlatformSel" class="w-full border border-gray-300 rounded px-3 py-2">
+                        <option>小红书</option>
+                        <option>抖音</option>
+                        <option>公众号</option>
+                        <option>知乎</option>
+                        <option>B站</option>
+                        <option>X</option>
+                    </select>
+                    <label class="text-sm">输出长度</label>
+                    <select id="genLenSel" class="w-full border border-gray-300 rounded px-3 py-2">
+                        <option>短文案（300字以内）</option>
+                        <option selected>标准篇幅</option>
+                        <option>深度长文</option>
+                    </select>
+                    <label class="text-sm">优化指令</label>
+                    <textarea id="genInstr" class="w-full border border-gray-300 rounded p-2 h-[100px]" placeholder="例如：增加场景案例、弱化广告感、强化共情"></textarea>
+                    <button onclick="optimizeContent()" class="w-full bg-primary text-white py-2 rounded">AI 优化当前文案</button>
+                    <button onclick="batchRewrite()" class="w-full border border-gray-300 py-2 rounded hover:bg-ytgray">✨ AI 一键批量改写（3 个版本）</button>
+                    <div class="flex gap-2">
+                        <button onclick="batchGenTitles()" class="flex-1 border border-gray-300 py-2 rounded hover:bg-ytgray">批量生成标题</button>
+                        <button onclick="batchGenTags()" class="flex-1 border border-gray-300 py-2 rounded hover:bg-ytgray">生成话题标签</button>
+                    </div>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg p-5 card-shadow">
+                <h2 class="font-semibold mb-3">改写版本仓库</h2>
+                <div id="rewriteVersionList" class="space-y-2 max-h-[300px] overflow-y-auto text-sm"></div>
+            </div>
+        </div>
+        <div class="min-h-0 flex flex-col gap-5">
+            <div class="bg-white rounded-lg p-5 card-shadow flex-1 min-h-0 flex flex-col">
+            <div class="flex justify-between mb-3 flex-wrap gap-2 shrink-0">
+                <h2 class="font-semibold">文案编辑器</h2>
+                <div class="flex gap-2 items-center">
+                    <span id="editorWordCount" class="text-xs text-slate-400">0 字</span>
+                    <button onclick="saveDraft()" class="border border-gray-300 px-3 py-1 rounded text-sm hover:bg-ytgray">保存草稿</button>
+                    <button onclick="openPreview()" class="border border-gray-300 px-3 py-1 rounded text-sm hover:bg-ytgray">预览</button>
+                    <button onclick="sendToReview()" class="border border-gray-300 px-3 py-1 rounded text-sm hover:bg-ytgray text-primary">提交审核</button>
+                </div>
+            </div>
+                <textarea id="mainEditor" class="w-full border border-gray-300 rounded p-3 flex-1 min-h-0 resize-none" placeholder="在此编辑生成后的文案..."></textarea>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== TAB4：人工审核 ===================== -->
+    <div id="tab-review" class="tab-panel grid grid-cols-1 gap-6 flex-1 min-h-0">
+        <div class="bg-white rounded-lg p-5 card-shadow flex flex-col min-h-0">
+            <div class="flex justify-between items-center mb-4 flex-wrap gap-3">
+                <h2 class="font-semibold text-lg">稿件审核列表</h2>
+                <div class="flex gap-3 items-center">
+                    <span id="reviewCounts" class="text-xs text-slate-400"></span>
+                    <select id="reviewFilterSel" class="border border-gray-300 px-3 py-1 rounded">
+                        <option value="全部">全部状态</option>
+                        <option value="待审核">待审核</option>
+                        <option value="已通过">已通过</option>
+                        <option value="已驳回">已驳回</option>
+                    </select>
+                </div>
+            </div>
+            <div class="overflow-x-auto flex-1 min-h-0 overflow-y-auto">
+                <table class="w-full text-sm min-w-[760px]">
+                    <thead class="border-b border-gray-200 sticky top-0 bg-white z-10">
+                        <tr class="text-slate-500">
+                            <th class="text-left py-3">稿件标题</th>
+                            <th class="text-left py-3">平台</th>
+                            <th class="text-left py-3">关键词</th>
+                            <th class="text-left py-3">创建时间</th>
+                            <th class="text-left py-3">状态</th>
+                            <th class="text-left py-3">操作</th>
+                        </tr>
+                    </thead>
+                    <tbody id="reviewTbody"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- ===================== TAB5：排期发布 ===================== -->
+    <div id="tab-schedule" class="tab-panel grid grid-cols-1 lg:grid-cols-[320px_1fr] gap-6 flex-1 min-h-0">
+        <div class="space-y-5 tab-col pr-1">
+            <div class="bg-white rounded-lg p-5 card-shadow">
+                <h2 class="font-semibold mb-4">新建定时排期</h2>
+                <div class="space-y-3 text-sm">
+                    <label class="block text-slate-500">选择稿件（已通过）</label>
+                    <select id="schedArticleSel" class="w-full border border-gray-300 rounded px-3 py-2"></select>
+                    <label class="block text-slate-500">发布平台</label>
+                    <select id="schedPlatformSel" class="w-full border border-gray-300 rounded px-3 py-2">
+                        <option>小红书</option>
+                        <option>抖音</option>
+                        <option>公众号</option>
+                        <option>知乎</option>
+                        <option>B站</option>
+                        <option>X</option>
+                    </select>
+                    <label class="block text-slate-500">定时时间</label>
+                    <input type="datetime-local" id="schedTimeInput" class="w-full border border-gray-300 rounded px-3 py-2">
+                    <button onclick="createScheduleFromForm()" class="w-full bg-primary text-white py-2 rounded mt-2">创建排期任务</button>
+                </div>
+            </div>
+            <div class="bg-white rounded-lg p-5 card-shadow">
+                <h2 class="font-semibold mb-3">可拖拽稿件池</h2>
+                <div id="dragSourcePool" class="space-y-2 max-h-[320px] overflow-y-auto text-sm"></div>
+                <div class="text-xs text-slate-400 mt-2">💡 拖动稿件到日历日期完成排期</div>
+            </div>
+        </div>
+        <div class="min-h-0 flex flex-col gap-5">
+            <div class="bg-white rounded-lg p-5 card-shadow flex-1 min-h-0 flex flex-col">
+                <div class="flex justify-between items-center mb-4 flex-wrap gap-2 shrink-0">
+                    <h2 class="font-semibold">发布日历视图（支持拖拽投放）</h2>
+                    <div class="flex gap-2">
+                        <button onclick="changeMonth(-1)" class="border border-gray-300 px-3 py-1 rounded text-sm hover:bg-ytgray">上一月</button>
+                        <button onclick="goToday()" class="border border-gray-300 px-3 py-1 rounded text-sm hover:bg-ytgray">今天</button>
+                        <button onclick="changeMonth(1)" class="border border-gray-300 px-3 py-1 rounded text-sm hover:bg-ytgray">下一月</button>
+                    </div>
+                </div>
+                <div class="text-sm font-medium text-slate-600 mb-3 shrink-0" id="calTitle"></div>
+                <div id="calendarWrap" class="grid grid-cols-7 gap-2 min-h-0 overflow-y-auto"></div>
+            </div>
+            <div class="bg-white rounded-lg p-5 card-shadow shrink-0">
+                <div class="flex justify-between items-center mb-3">
+                    <h2 class="font-semibold">排期任务列表</h2>
+                    <button onclick="exportScheduleCSV()" class="border border-gray-300 px-3 py-1 rounded text-sm hover:bg-ytgray">导出排期CSV</button>
+                </div>
+                <div class="overflow-x-auto max-h-[220px] overflow-y-auto">
+                    <table class="w-full text-sm min-w-[640px]">
+                        <thead class="border-b border-gray-200">
+                            <tr class="text-slate-500">
+                                <th class="text-left py-2">稿件标题</th>
+                                <th class="text-left py-2">平台</th>
+                                <th class="text-left py-2">发布时间</th>
+                                <th class="text-left py-2">状态</th>
+                                <th class="text-left py-2">操作</th>
+                            </tr>
+                        </thead>
+                        <tbody id="scheduleTbody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Toast 弹窗 -->
+<div class="fixed top-5 right-5 z-[999]" id="toastBox"></div>
+
+<!-- ============ API 设置弹窗 ============ -->
+<div class="modal-mask hidden" id="settingsModal">
+    <div class="modal-box bg-white rounded-lg shadow-xl w-full max-w-lg p-6">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="font-semibold text-lg">API 设置</h2>
+            <button onclick="closeSettings()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+        </div>
+        <div class="space-y-4">
+            <div>
+                <label class="text-sm text-slate-500 block mb-1">API 地址（Base URL）</label>
+                <input id="apiBaseUrl" type="text" class="w-full border border-gray-300 rounded px-3 py-2 text-sm" placeholder="https://ark.cn-beijing.volces.com/api/v3/chat/completions">
+                <p class="text-xs text-slate-400 mt-1">默认火山方舟 OpenAI 兼容接口；也可填你自建代理的 /api/chat 地址</p>
+            </div>
+            <div>
+                <label class="text-sm text-slate-500 block mb-1">API Key</label>
+                <input id="apiKey" type="password" class="w-full border border-gray-300 rounded px-3 py-2 text-sm" placeholder="sk-...">
+            </div>
+            <div>
+                <label class="text-sm text-slate-500 block mb-1">模型 / 接入点 ID</label>
+                <input id="apiModel" type="text" class="w-full border border-gray-300 rounded px-3 py-2 text-sm" placeholder="ep-... 或 doubao-seed-1-6-250615">
+            </div>
+            <div class="flex items-center gap-3">
+                <label class="flex items-center gap-2 text-sm cursor-pointer">
+                    <input type="checkbox" id="useDemoChk" class="accent-primary">
+                    使用演示数据模式（不调用 API）
+                </label>
+                <label class="flex items-center gap-2 text-sm text-slate-500">
+                    超时
+                    <input type="number" id="apiTimeout" min="10" max="300" class="w-20 border border-gray-300 rounded px-2 py-1 text-sm"> 秒
+                </label>
+            </div>
+            <div class="text-xs text-slate-400 bg-slate-50 rounded p-3 leading-relaxed">
+                ⚠️ 密钥仅保存在当前浏览器的本地存储中。此页面适合个人/内部使用；若公开部署给多人使用，建议配合随附的 server.js 代理（密钥放在服务器环境变量），避免把密钥暴露给所有访客。
+            </div>
+            <div class="flex gap-2">
+                <button onclick="testConnection()" class="flex-1 border border-gray-300 py-2 rounded hover:bg-ytgray text-sm">测试连接</button>
+                <button onclick="saveSettings()" class="flex-1 bg-primary text-white py-2 rounded text-sm">保存设置</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- ============ 审核弹窗 ============ -->
+<div class="modal-mask hidden" id="reviewModal">
+    <div class="modal-box bg-white rounded-lg shadow-xl w-full max-w-2xl p-6">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="font-semibold text-lg" id="reviewModalTitle">稿件审核</h2>
+            <button onclick="closeReviewModal()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+        </div>
+        <div class="text-xs text-slate-400 mb-2 flex gap-4" id="reviewModalMeta"></div>
+        <textarea id="reviewContent" class="w-full border border-gray-300 rounded p-3 h-[360px] text-sm"></textarea>
+        <div class="flex gap-2 mt-3">
+            <button onclick="reviewSave()" class="flex-1 border border-gray-300 py-2 rounded hover:bg-ytgray text-sm">保存修改</button>
+            <button onclick="reviewAction('已驳回')" class="flex-1 border border-ytred text-ytred py-2 rounded hover:bg-red-50 text-sm">驳回</button>
+            <button onclick="reviewAction('已通过')" class="flex-1 bg-succgreen text-white py-2 rounded text-sm">通过</button>
+        </div>
+    </div>
+</div>
+
+<!-- ============ 预览弹窗 ============ -->
+<div class="modal-mask hidden" id="previewModal">
+    <div class="modal-box bg-white rounded-lg shadow-xl w-full max-w-2xl p-6">
+        <div class="flex justify-between items-center mb-4">
+            <h2 class="font-semibold text-lg" id="previewTitle">文案预览</h2>
+            <button onclick="closePreview()" class="text-slate-400 hover:text-slate-600 text-xl leading-none">&times;</button>
+        </div>
+        <div id="previewBody" class="whitespace-pre-wrap text-sm bg-ytgray rounded p-4 max-h-[60vh] overflow-y-auto"></div>
+    </div>
+</div>
+
+<script>
+/* ================================================================
+   内容运营工作台 v2（可上线版）
+   数据全部保存在浏览器 localStorage；API 可直连火山方舟或自建代理
+   ================================================================ */
+const KEYS = {
+    settings: 'ops_settings_v1',
+    articles: 'ops_articles_v1',
+    materials: 'ops_materials_v1',
+    lastTask: 'ops_last_task_v1',
+    history: 'ops_task_history_v1',
+    versions: 'ops_versions_v1',
+    drafts: 'ops_drafts_v1',
+    schedule: 'ops_schedule_v1',
+    seeded: 'ops_seeded_v1'
+};
+const DEFAULT_SETTINGS = {
+    baseUrl: 'https://ark.cn-beijing.volces.com/api/v3/chat/completions',
+    apiKey: '',
+    model: '',
+    useDemo: true,
+    timeoutSec: 120
+};
+const PLATFORM_ICONS = { '小红书':'📕','抖音':'🎵','B站':'📺','知乎':'💡','公众号':'📰','X':'🐦' };
+const STATUS_STYLE = { '待审核':'bg-amber-50 text-amber-600', '已通过':'bg-green-50 text-green-600', '已驳回':'bg-red-50 text-red-500' };
+
+let settings, articles, materials, lastTask, taskHistory, versions, drafts, schedules;
+let dragArticleId = null;
+let currentReviewId = null;
+let calYear, calMonth;
+
+/* ==================== 工具函数 ==================== */
+function load(key, def){
+    try { const v = JSON.parse(localStorage.getItem(key)); return v === null || v === undefined ? def : v; }
+    catch(e){ return def; }
+}
+function save(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2, 8); }
+function esc(s){
+    return String(s == null ? '' : s)
+        .replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;')
+        .replace(/"/g,'&quot;').replace(/'/g,'&#39;');
+}
+function countWords(s){ return String(s||'').replace(/\s/g,'').length; }
+function pad(n){ return String(n).padStart(2,'0'); }
+function toDateStr(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()); }
+function fmtDateTime(d){ return d.getFullYear() + '-' + pad(d.getMonth()+1) + '-' + pad(d.getDate()) + ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes()); }
+function sleep(ms){ return new Promise(r=>setTimeout(r, ms)); }
+function showToast(msg, type='info', duration=3000){
+    const box = document.getElementById('toastBox');
+    const colorMap = { success:'bg-green-600', error:'bg-red-500', info:'bg-slate-700' };
+    const el = document.createElement('div');
+    el.className = `${colorMap[type]||colorMap.info} text-white px-4 py-2 rounded shadow mb-2 fade-in text-sm max-w-xs`;
+    el.textContent = msg;
+    box.appendChild(el);
+    setTimeout(()=>{ el.style.opacity = '0'; el.style.transition = 'opacity .3s'; setTimeout(()=>el.remove(), 300); }, duration);
+}
+function switchTab(id){
+    document.querySelectorAll('.nav-tab-item').forEach(el=>el.classList.remove('active'));
+    document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+    document.querySelector(`[data-tab="${id}"]`)?.classList.add('active');
+    document.getElementById(id)?.classList.add('active');
+    if(id === 'tab-hot') setTimeout(renderChart, 60);
+    if(id === 'tab-review') renderReview();
+    if(id === 'tab-schedule'){ renderCalendar(); renderPools(); renderScheduleTable(); }
+    if(id === 'tab-generate') renderVersionList();
+}
+function getSelectedPlatforms(){
+    return Array.from(document.querySelectorAll('#platformWrap .tag-btn.active')).map(el=>el.dataset.val);
+}
+function getSelectedStyle(){
+    return Array.from(document.querySelectorAll('#styleWrap .tag-btn.active')).map(el=>el.dataset.val).join('、');
+}
+function platformIcon(p){ return PLATFORM_ICONS[p] || '📄'; }
+
+/* ==================== 数据初始化 ==================== */
+function seedDemoData(){
+    const keyword = 'AI职场效率工具';
+    const d = buildDemoTask(keyword, '干货教程', ['小红书','抖音','公众号'], '专业理性、轻松幽默');
+    const newArticles = d.articles.map((a,i)=>({
+        ...a, id: uid(), keyword, status: i === 0 ? '已通过' : '待审核',
+        wordCount: countWords(a.content), createdAt: fmtDateTime(new Date()), isDemo: true, reviewNote:''
+    }));
+    articles = newArticles;
+    materials = d.materials;
+    lastTask = { ...d, keyword, contentType:'干货教程', platforms:['小红书','抖音','公众号'], toneStyle:'专业理性、轻松幽默', createdAt: new Date().toISOString(), isDemo:true, articleIds: newArticles.map(a=>a.id) };
+    taskHistory = [{ id: uid(), keyword, platforms:'小红书、抖音、公众号', summary:`热点${d.hotRank.length} · 素材${d.materials.length} · 文章${newArticles.length}`, time: fmtDateTime(new Date()), createdAt: new Date().toISOString() }];
+    schedules = [];
+    save(KEYS.articles, articles); save(KEYS.materials, materials); save(KEYS.lastTask, lastTask);
+    save(KEYS.history, taskHistory); save(KEYS.schedule, schedules);
+}
+function buildDemoTask(keyword, contentType, platforms, tone){
+    const p = platforms && platforms.length ? platforms : ['小红书','抖音'];
+    const days = [];
+    const now = new Date();
+    for(let i=6;i>=0;i--){ const d = new Date(now.getTime()-i*86400000); days.push((d.getMonth()+1)+'/'+d.getDate()); }
+    const rank = [
+        { rank:1, title: keyword + '：打工人必看的5个宝藏', score: 95 },
+        { rank:2, title: keyword + '盘点，告别无效加班', score: 88 },
+        { rank:3, title: '用了就回不去的' + keyword, score: 82 },
+        { rank:4, title: keyword + '避坑指南，新手少走弯路', score: 74 },
+        { rank:5, title: '职场周报自动化，效率翻倍', score: 66 }
+    ];
+    const materials = [
+        { title: keyword + '话题热度快速上升', source:'小红书', tag:'热门' },
+        { title: '有哪些让你相见恨晚的' + keyword + '？', source:'知乎', tag:'上升' },
+        { title: keyword + '真实测评与对比', source:'抖音', tag:'新鲜' },
+        { title: '行业报告：AI 办公渗透率持续提升', source:'公众号', tag:'上升' }
+    ];
+    const topicIdeas = [
+        '免费' + keyword + '盘点，零成本提升效率',
+        keyword + '实测对比，避坑指南',
+        'AI 写周报/会议纪要保姆级教程',
+        '哪些岗位最容易被' + keyword + '重构？',
+        '小团队落地' + keyword + '的真实经验'
+    ];
+    const competitors = [
+        { name:'职场AI研究院', followers:'32w', topics:'AI办公技巧、Prompt教程', rhythm:'每周3更', engagement:'3200+' },
+        { name:'打工人工具箱', followers:'16w', topics:'免费工具、效率模板', rhythm:'每周2更', engagement:'1100+' },
+        { name:'效率研究所', followers:'8w', topics:'软件测评、工作流搭建', rhythm:'每周2更', engagement:'600+' }
+    ];
+    const articles = p.map((plat, idx)=>{
+        if(plat === '抖音'){
+            return { platform:'抖音', title: keyword + '：每天早下班1小时', content:
+'【镜头：对着电脑叹气 → 突然坐直 → 微笑比耶】\n' +
+'打工人注意了！这5个' + keyword + '，让你每天早下班1小时！\n\n' +
+'【镜头：手指屏幕，依次展示】\n' +
+'第一个，会议纪要自动整理，省一半时间！\n' +
+'第二个，周报自动生成，告别复制粘贴！\n\n' +
+'#AI工具 #职场干货 #效率神器 #打工人',
+                publish_time:'工作日 19:00-21:00 / 周末 10:00-12:00',
+                tags:['#AI工具','#职场干货','#效率神器','#打工人'] };
+        }
+        if(plat === '公众号'){
+            return { platform:'公众号', title: '深度拆解：' + keyword + '如何重构你的工作流', content:
+'📌 前言\n' +
+'最近' + keyword + '话题热度持续走高，我们团队亲测整理了这份落地指南。\n\n' +
+'📖 核心内容\n' +
+'1. 哪些重复工作最适合交给 AI：报表、纪要、初稿、排版\n' +
+'2. 落地三步法：先试点 → 再固化 SOP → 最后规模化\n' +
+'3. 常见坑：数据幻觉、过度依赖、缺乏人工复核\n\n' +
+'💡 给运营人的建议\n' +
+'- 建立内容 SOP，把重复工作交给工具\n' +
+'- 数据与来源分开管理，发布前人工核验\n\n' +
+'#行业洞察 #干货分享 #运营干货 #AI效率',
+                publish_time:'工作日 12:00-13:00',
+                tags:['#行业洞察','#干货分享','#运营干货','#AI效率'] };
+        }
+        return { platform: plat, title: keyword + '：亲测有效的提升指南', content:
+'✨ 打工人必看！' + keyword + '合集来啦 🔥\n\n' +
+'有没有和我一样每天被各种报表、文案、PPT 压得喘不过气的姐妹？🥹\n\n' +
+'最近试了一圈，整理出 5 个真正能提升效率的宝藏，亲测有效！\n\n' +
+'💡 小贴士：先想清楚自己要解决什么问题，再选工具，事半功倍。\n\n' +
+'#AI工具 #职场效率 #打工人必备 #效率神器',
+                publish_time:'工作日 12:00-13:00 / 20:00-22:00',
+                tags:['#AI工具','#职场效率','#打工人必备','#效率神器'] };
+    });
+    return {
+        hotTopicCount: 23, hotAvgScore: 86, topicAngleCount: 5,
+        hotRank: rank, materials, articles, topicIdeas, competitors,
+        trend: {
+            days,
+            series: [
+                { name: keyword, data: [62,70,78,84,82,91,86] },
+                { name:'办公自动化', data:[55,61,66,72,76,74,79] }
+            ]
+        }
+    };
+}
+
+/* ==================== API / LLM ==================== */
+const SYSTEM_PROMPT = '你是资深内容运营专家，严格按用户要求输出标准 JSON，不添加多余文字、不使用 markdown 代码块。';
+
+async function callLLM(prompt, opts = {}){
+    const { temperature = 0.7, maxTokens = 4000 } = opts;
+    if(!settings.apiKey || !settings.model){
+        const err = new Error('未配置 API Key / 模型');
+        err.demoMode = true;
+        throw err;
+    }
+    const controller = new AbortController();
+    const timer = setTimeout(()=>controller.abort(), (settings.timeoutSec || 120) * 1000);
+    try {
+        const res = await fetch(settings.baseUrl, {
+            method: 'POST',
+            headers: { 'Content-Type':'application/json', 'Authorization':'Bearer ' + settings.apiKey },
+            body: JSON.stringify({
+                model: settings.model,
+                messages: [
+                    { role:'system', content: SYSTEM_PROMPT },
+                    { role:'user', content: prompt }
+                ],
+                temperature,
+                ...(maxTokens ? { max_tokens: maxTokens } : {})
+            }),
+            signal: controller.signal
+        });
+        let data = null;
+        try { data = await res.json(); } catch(e){}
+        if(!res.ok){
+            const msg = (data && data.error && (data.error.message || data.error.code))
+                || (data && data.message) || ('HTTP ' + res.status);
+            throw new Error('接口返回错误：' + msg);
+        }
+        const content = data && data.choices && data.choices[0] && data.choices[0].message && data.choices[0].message.content;
+        if(!content) throw new Error('模型未返回内容');
+        return String(content).trim();
+    } catch(e){
+        if(e.name === 'AbortError') throw new Error('请求超时（' + (settings.timeoutSec||120) + ' 秒），请检查网络或调大超时时间');
+        throw e;
+    } finally {
+        clearTimeout(timer);
+    }
+}
+
+function extractJSON(text){
+    let t = String(text || '').trim();
+    t = t.replace(/^```[a-zA-Z]*\s*/,'').replace(/```\s*$/,'').trim();
+    const brace = t.indexOf('{');
+    const bracket = t.indexOf('[');
+    let start = -1;
+    if(brace === -1) start = bracket;
+    else if(bracket === -1) start = brace;
+    else start = Math.min(brace, bracket);
+    if(start === -1) throw new Error('返回内容中未找到 JSON');
+    const end = Math.max(t.lastIndexOf('}'), t.lastIndexOf(']'));
+    return JSON.parse(t.slice(start, end + 1));
+}
+
+function normalizeTaskData(raw){
+    const d = raw || {};
+    const hotRank = Array.isArray(d.hot_rank)
+        ? d.hot_rank.map((x,i)=>({ rank: Number(x.rank) || i+1, title: String(x.title||'未命名话题'), score: Math.max(1, Math.min(100, Number(x.score)||60)) }))
+        : [];
+    const materials = Array.isArray(d.material_list)
+        ? d.material_list.map(m=>({ title: String(m.title||'未命名素材'), source: String(m.source||'未标注'), tag: ['热门','上升','新鲜'].includes(m.tag) ? m.tag : '新鲜' })).filter(m=>m.title)
+        : [];
+    const articles = Array.isArray(d.articles)
+        ? d.articles.map((a,i)=>({
+            platform: String(a.platform || '通用'),
+            title: String(a.title || ('文章' + (i+1))),
+            content: String(a.content || ''),
+            publish_time: String(a.publish_time || ''),
+            tags: Array.isArray(a.tags) ? a.tags.map(String) : []
+        })).filter(a=>a.content)
+        : [];
+    const topicIdeas = Array.isArray(d.topic_ideas) ? d.topic_ideas.map(String).filter(Boolean) : [];
+    const competitors = Array.isArray(d.competitors)
+        ? d.competitors.map(c=>({
+            name: String(c.name||''), followers: String(c.followers||''),
+            topics: String(c.topics||''), rhythm: String(c.rhythm||''),
+            engagement: String(c.engagement||'')
+        })).filter(c=>c.name)
+        : [];
+    let trend = { days: [], series: [] };
+    if(d.trend && Array.isArray(d.trend.days) && d.trend.days.length){
+        trend = { days: d.trend.days.map(String), series: (Array.isArray(d.trend.series) ? d.trend.series : []).map(s=>({ name: String(s.name||'关键词'), data: Array.isArray(s.data) ? s.data.map(Number) : [] })).filter(s=>s.data.length) };
+    }
+    return {
+        hotTopicCount: Number(d.hot_topic_count) || hotRank.length,
+        hotAvgScore: Number(d.hot_avg_score) || Math.round(hotRank.reduce((s,x)=>s+x.score,0) / Math.max(1,hotRank.length)),
+        topicAngleCount: Number(d.topic_angle_count) || Math.max(1, topicIdeas.length),
+        hotRank, materials, articles, topicIdeas, competitors, trend
+    };
+}
+
+/* ==================== 任务执行 ==================== */
+function buildAgentPrompt(keyword, contentType, platforms, tone){
+    return `你是专业内容运营 Agent。
+主题赛道：${keyword}
+内容类型：${contentType}
+发布平台（必须只从这些平台里选，每个平台生成 1-2 篇）：${platforms.join('、')}
+行文语气：${tone}
+
+请基于公开常识与行业观察，输出严格 JSON（不要 markdown、不要额外解释），结构如下：
+{
+  "hot_topic_count": 数字,
+  "hot_avg_score": 数字,
+  "topic_angle_count": 数字,
+  "hot_rank": [{"rank":1,"title":"话题标题","score":0-100热度分}],
+  "material_list": [{"title":"素材标题","source":"来源平台/渠道","tag":"热门|上升|新鲜"}],
+  "topic_ideas": ["选题1","选题2","选题3"],
+  "competitors": [{"name":"账号名称","followers":"粉丝量级","topics":"高频爆款选题","rhythm":"更新节奏","engagement":"平均互动"}],
+  "trend": {"days":["8/7","8/8",...7天], "series":[{"name":"关键词A","data":[数字...]}]},
+  "articles": [{"platform":"平台名","title":"标题","content":"完整文案","publish_time":"推荐发布时段","tags":["#标签"]}]
+}`;
+}
+
+async function startTask(){
+    const keyword = document.getElementById('keyword').value.trim();
+    const contentType = document.getElementById('contentType').value;
+    const platforms = getSelectedPlatforms();
+    const tone = getSelectedStyle();
+    if(!keyword){ showToast('请填写赛道关键词！','error'); return; }
+    if(platforms.length === 0){ showToast('至少选择一个目标平台！','error'); return; }
+
+    const runBtn = document.getElementById('runAgentBtn');
+    runBtn.disabled = true;
+    runBtn.innerHTML = '<i class="fa fa-spinner fa-spin"></i> AI 任务执行中...';
+    try {
+        let data;
+        if(settings.useDemo){
+            showToast('演示模式：正在生成演示数据...','info');
+            await sleep(700);
+            data = buildDemoTask(keyword, contentType, platforms, tone);
+        } else {
+            showToast('开始采集热点素材 + 生成多平台文案，请等待...','info');
+            const raw = await callLLM(buildAgentPrompt(keyword, contentType, platforms, tone), { maxTokens: 6000 });
+            data = normalizeTaskData(extractJSON(raw));
+            if(!data.articles.length) throw new Error('模型未返回有效文章，请重试或调整关键词');
+        }
+        applyTaskData(data, { keyword, contentType, platforms, tone, isDemo: settings.useDemo });
+        showToast('✅ Agent 任务执行完成，数据已自动刷新！','success');
+    } catch(err){
+        console.error(err);
+        if(err.demoMode){
+            showToast('未配置 API Key：请在右上角「API 设置」填写，或开启演示数据模式','error', 5000);
+        } else {
+            showToast('任务异常：' + err.message,'error', 6000);
+        }
+    } finally {
+        runBtn.disabled = false;
+        runBtn.innerHTML = '<i class="fa fa-play-circle"></i>启动 Agent 任务';
+    }
+}
+
+function applyTaskData(data, ctx){
+    const newArticles = data.articles.map(a=>({
+        ...a,
+        id: uid(),
+        keyword: ctx.keyword,
+        status: '待审核',
+        wordCount: countWords(a.content),
+        createdAt: fmtDateTime(new Date()),
+        isDemo: !!ctx.isDemo,
+        reviewNote: ''
+    }));
+    articles = [...newArticles, ...articles];
+    materials = data.materials;
+    lastTask = { ...data, keyword: ctx.keyword, contentType: ctx.contentType, platforms: ctx.platforms, toneStyle: ctx.tone, createdAt: new Date().toISOString(), isDemo: !!ctx.isDemo, articleIds: newArticles.map(a=>a.id) };
+    taskHistory.unshift({
+        id: uid(), keyword: ctx.keyword, platforms: ctx.platforms.join('、'),
+        summary: `热点${data.hotRank.length} · 素材${data.materials.length} · 文章${newArticles.length}`,
+        time: fmtDateTime(new Date()), createdAt: new Date().toISOString()
+    });
+    if(taskHistory.length > 30) taskHistory = taskHistory.slice(0, 30);
+    save(KEYS.articles, articles); save(KEYS.materials, materials);
+    save(KEYS.lastTask, lastTask); save(KEYS.history, taskHistory);
+    refreshAll();
+}
+
+function saveCurrentTask(){
+    const keyword = document.getElementById('keyword').value.trim() || (lastTask && lastTask.keyword) || '未命名任务';
+    const item = {
+        id: uid(), keyword,
+        platforms: lastTask ? lastTask.platforms.join('、') : '',
+        summary: lastTask ? `热点${lastTask.hotRank.length} · 素材${lastTask.materials.length} · 文章${lastTask.articles.length}` : '尚未运行任务',
+        time: fmtDateTime(new Date()), createdAt: new Date().toISOString()
+    };
+    taskHistory.unshift(item);
+    if(taskHistory.length > 30) taskHistory = taskHistory.slice(0, 30);
+    save(KEYS.history, taskHistory);
+    renderTaskHistory();
+    showToast('任务已保存','success');
+}
+
+function loadTaskHistory(id){
+    const item = taskHistory.find(x=>x.id === id);
+    if(!item) return;
+    document.getElementById('keyword').value = item.keyword;
+    showToast('已载入任务信息，可重新运行生成','success');
+    switchTab('tab-collect');
+}
+function deleteTaskHistory(id){
+    taskHistory = taskHistory.filter(x=>x.id !== id);
+    save(KEYS.history, taskHistory);
+    renderTaskHistory();
+    showToast('历史任务已删除','info');
+}
+
+/* ==================== 渲染：Tab1 ==================== */
+function renderStats(){
+    const has = !!lastTask;
+    document.getElementById('hotTopicNum').textContent = has ? lastTask.hotTopicCount : '-';
+    document.getElementById('hotAvgScore').textContent = has ? lastTask.hotAvgScore : '-';
+    document.getElementById('topicDirNum').textContent = has ? lastTask.topicAngleCount : '-';
+    document.getElementById('hotDataNote').textContent = has
+        ? (lastTask.isDemo ? '当前为演示数据 · 关键词：' + lastTask.keyword : '关键词：' + lastTask.keyword)
+        : '';
+    renderRank();
+}
+function renderRank(){
+    const wrap = document.getElementById('hotRankWrap');
+    const list = lastTask && lastTask.hotRank.length ? lastTask.hotRank : [];
+    if(!list.length){ wrap.innerHTML = '<div class="empty-hint">暂无热点数据，先运行一次 Agent 任务</div>'; return; }
+    const colorPool = ['bg-ytred','bg-warnyellow','bg-amber-400','bg-sky-400','bg-sky-300'];
+    wrap.innerHTML = list.map((item,idx)=>{
+        const color = colorPool[idx % colorPool.length];
+        return `<div class="flex items-center gap-3">
+            <span class="${idx<3?'text-ytred':'text-slate-400'} font-bold w-6">${item.rank}</span>
+            <div class="flex-1">
+                <div class="flex justify-between text-sm mb-1">
+                    <span>${esc(item.title)}</span><span>${item.score}</span>
+                </div>
+                <div class="w-full bg-slate-100 progress-bar-item"><div class="w-[${item.score}%] ${color} progress-bar-item"></div></div>
+            </div>
+        </div>`;
+    }).join('');
+}
+function renderMaterials(){
+    const dom = document.getElementById('materialContainer');
+    if(!materials.length){ dom.innerHTML = '<div class="empty-hint">暂无素材，运行任务后自动采集</div>'; return; }
+    const tagMap = { '热门':'<span class="text-ytred">🔥热门</span>', '上升':'<span class="text-warnyellow">↗上升</span>', '新鲜':'<span class="text-succgreen">✨新鲜</span>' };
+    dom.innerHTML = materials.map(m=>`
+        <div class="border border-gray-200 rounded p-3 bg-ytgray">
+            <div class="text-sm font-medium">${esc(m.title)}</div>
+            <div class="text-xs text-slate-400 mt-1">${tagMap[m.tag]||''} ${esc(m.tag)} · ${esc(m.source)}</div>
+        </div>`).join('');
+}
+function renderArticlesPreview(){
+    const dom = document.getElementById('articleWrap');
+    let list = articles;
+    if(lastTask && lastTask.articleIds && lastTask.articleIds.length){
+        list = articles.filter(a=>lastTask.articleIds.includes(a.id));
+    }
+    list = list.slice(0, 6);
+    if(!list.length){ dom.innerHTML = '<div class="empty-hint col-span-2">暂无生成文案，运行任务后自动生成</div>'; document.getElementById('platformCount').textContent = '0'; return; }
+    document.getElementById('platformCount').textContent = list.length;
+    const statusBadge = s => `<span class="px-2 py-0.5 rounded text-xs ${STATUS_STYLE[s]||'bg-slate-100 text-slate-500'}">${s}</span>`;
+    dom.innerHTML = list.map(a=>`
+        <div class="border border-gray-200 rounded-lg p-4 bg-ytgray fade-in">
+            <div class="flex justify-between items-center mb-2">
+                <span class="font-medium flex items-center gap-2">${platformIcon(a.platform)}${esc(a.platform)}</span>
+                <div class="flex gap-2 items-center">
+                    ${statusBadge(a.status)}
+                    <button class="border border-gray-300 px-2 py-1 rounded text-xs hover:bg-white" data-action="copy-art" data-id="${a.id}"><i class="fa fa-copy"></i> 复制</button>
+                    <button class="border border-gray-300 px-2 py-1 rounded text-xs hover:bg-white" data-action="edit-art" data-id="${a.id}">编辑</button>
+                </div>
+            </div>
+            <div class="text-sm font-medium mb-1">${esc(a.title)}</div>
+            <div class="article-content text-sm whitespace-pre-wrap h-[210px] overflow-y-auto text-slate-600">${esc(a.content)}</div>
+            <div class="mt-3 flex justify-between text-xs text-slate-400">
+                <span>约 ${a.wordCount||countWords(a.content)} 字</span>
+                <span>发布：${esc(a.publish_time||'待定')}</span>
+            </div>
+        </div>`).join('');
+}
+function renderTaskHistory(){
+    const dom = document.getElementById('taskHistoryList');
+    if(!taskHistory.length){ dom.innerHTML = '<div class="text-slate-400">暂无保存任务</div>'; return; }
+    dom.innerHTML = taskHistory.map(item=>`
+        <div class="border border-gray-200 p-2 rounded bg-white hover:bg-ytgray flex justify-between items-center gap-2">
+            <div class="cursor-pointer flex-1 min-w-0" data-action="history-load" data-id="${item.id}">
+                <div class="font-medium truncate">${esc(item.keyword)}</div>
+                <div class="text-xs text-slate-400 truncate">${esc(item.time)} · ${esc(item.summary||'')}</div>
+            </div>
+            <button class="text-slate-300 hover:text-ytred text-sm shrink-0" data-action="history-del" data-id="${item.id}" title="删除">&times;</button>
+        </div>`).join('');
+}
+
+/* ==================== 渲染：Tab2 热点分析 ==================== */
+function renderTopicIdeas(){
+    const dom = document.getElementById('topicIdeasList');
+    if(!lastTask || !lastTask.topicIdeas.length){
+        dom.innerHTML = '<div class="empty-hint">暂无选题，运行任务后生成</div>';
+        return;
+    }
+    const threshold = Number(document.getElementById('thresholdSel').value) || 0;
+    const rankScores = lastTask.hotRank.reduce((m,x)=>m.set(x.rank,x.score), new Map());
+    const items = lastTask.topicIdeas.map((t,i)=>({ title:t, score: rankScores.get(i+1) || lastTask.hotAvgScore }));
+    const filtered = items.filter(x=>x.score >= threshold);
+    if(!filtered.length){
+        dom.innerHTML = `<div class="empty-hint">当前门槛下无符合选题，可调低热度门槛</div>`;
+        return;
+    }
+    dom.innerHTML = filtered.map(x=>`
+        <div class="border border-gray-200 p-2 rounded hover:bg-ytgray cursor-pointer flex justify-between items-center gap-2" data-action="idea-use" data-title="${esc(x.title)}">
+            <span class="truncate">${esc(x.title)}</span>
+            <span class="text-xs text-amber-500 shrink-0">${x.score}</span>
+        </div>`).join('');
+}
+function renderCompetitors(){
+    const dom = document.getElementById('competitorTbody');
+    const list = lastTask && lastTask.competitors && lastTask.competitors.length ? lastTask.competitors : [];
+    if(!list.length){
+        dom.innerHTML = '<tr><td colspan="5" class="py-4 text-center text-slate-400 text-sm">暂无竞品数据</td></tr>';
+        return;
+    }
+    dom.innerHTML = list.map(c=>`
+        <tr class="border-b border-gray-100">
+            <td class="py-2">${esc(c.name)}</td>
+            <td class="py-2">${esc(c.followers)}</td>
+            <td class="py-2">${esc(c.topics)}</td>
+            <td class="py-2">${esc(c.rhythm)}</td>
+            <td class="py-2">${esc(c.engagement)}</td>
+        </tr>`).join('');
+}
+function renderChart(){
+    const dom = document.getElementById('hotTrendChart');
+    if(!dom) return;
+    const trend = lastTask && lastTask.trend && lastTask.trend.days.length ? lastTask.trend : null;
+    const days = trend ? trend.days : ['8/7','8/8','8/9','8/10','8/11','8/12','8/13'];
+    const series = trend ? trend.series : [
+        { name:'AI职场效率', data:[62,70,78,84,82,91,86] },
+        { name:'办公自动化', data:[55,61,66,72,76,74,79] }
+    ];
+    const colors = ['#D96B83','#8FB7D9','#E8B45A','#7FB89A','#B394D6'];
+    const W = 920, H = 300, padL = 52, padR = 24, padT = 34, padB = 42;
+    const iw = W - padL - padR, ih = H - padT - padB;
+    let maxV = 0;
+    series.forEach(s => s.data.forEach(v => { if(Number(v) > maxV) maxV = Number(v); }));
+    if(maxV < 10) maxV = 10;
+    const niceMax = Math.ceil(maxV / 20) * 20 || 20;
+    const xStep = iw / Math.max(1, days.length - 1);
+    const yFor = v => padT + ih - (Number(v) / niceMax) * ih;
+    let html = `<svg viewBox="0 0 ${W} ${H}" class="w-full" role="img" aria-label="关键词热度趋势曲线图">
+        <rect x="0" y="0" width="${W}" height="${H}" fill="#ffffff"/>`;
+    for(let i = 0; i <= 4; i++){
+        const val = Math.round(niceMax - (niceMax / 4) * i);
+        const y = yFor(val);
+        html += `<line x1="${padL}" y1="${y}" x2="${W - padR}" y2="${y}" stroke="#EFE7DC" stroke-width="1"/>`;
+        html += `<text x="${padL - 8}" y="${y + 4}" text-anchor="end" font-size="11" fill="#AB9E90">${val}</text>`;
+    }
+    days.forEach((d,i)=>{
+        const x = padL + xStep * i;
+        html += `<text x="${x}" y="${H - 18}" text-anchor="middle" font-size="11" fill="#AB9E90">${esc(d)}</text>`;
+    });
+    series.forEach((s, si)=>{
+        const color = colors[si % colors.length];
+        const pts = s.data.map((v,i)=>`${padL + xStep * i},${yFor(v)}`).join(' ');
+        html += `<polyline points="${pts}" fill="none" stroke="${color}" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/>`;
+        s.data.forEach((v,i)=>{
+            const x = padL + xStep * i, y = yFor(v);
+            html += `<circle cx="${x}" cy="${y}" r="3.5" fill="#fff" stroke="${color}" stroke-width="2"><title>${esc(s.name)} ${esc(days[i])}: ${v}</title></circle>`;
+        });
+    });
+    let lx = padL;
+    series.forEach((s, si)=>{
+        const color = colors[si % colors.length];
+        html += `<line x1="${lx}" y1="16" x2="${lx + 14}" y2="16" stroke="${color}" stroke-width="3"/>`;
+        html += `<text x="${lx + 18}" y="20" font-size="12" fill="#554D45">${esc(s.name)}</text>`;
+        lx += s.name.length * 13 + 26;
+    });
+    html += '</svg>';
+    dom.innerHTML = html;
+}
+function refreshHotData(){
+    renderTopicIdeas();
+    renderCompetitors();
+    renderChart();
+    renderStats();
+    showToast('热点数据已刷新','success');
+}
+
+/* ==================== 渲染：Tab3 内容生成 ==================== */
+function renderVersionList(){
+    const dom = document.getElementById('rewriteVersionList');
+    if(!versions.length){ dom.innerHTML = '<div class="text-slate-400">暂无改写版本，点击批量改写生成</div>'; return; }
+    const typeBadge = { '文案':'bg-sky-50 text-sky-600', '标题':'bg-amber-50 text-amber-600', '标签':'bg-green-50 text-green-600' };
+    dom.innerHTML = versions.map((v,i)=>`
+        <div class="border border-gray-200 p-2 rounded cursor-pointer hover:bg-ytgray" data-action="ver-load" data-idx="${i}">
+            <div class="text-xs mb-1"><span class="px-1.5 py-0.5 rounded text-[10px] ${typeBadge[v.type]||'bg-slate-100'}">${v.type}</span> <span class="text-slate-400">${esc(v.createdAt)}</span></div>
+            <div class="truncate">${esc(v.content.replace(/\n/g,' ').slice(0,60))}</div>
+        </div>`).join('');
+}
+function pushVersion(type, content){
+    versions.unshift({ id: uid(), type, content, createdAt: fmtDateTime(new Date()) });
+    if(versions.length > 20) versions = versions.slice(0, 20);
+    save(KEYS.versions, versions);
+    renderVersionList();
+}
+function loadVersion(idx){
+    const v = versions[idx];
+    if(!v) return;
+    if(v.type === '标签'){
+        const editor = document.getElementById('mainEditor');
+        editor.value = editor.value.trimEnd() + '\n\n' + v.content;
+    } else {
+        document.getElementById('mainEditor').value = v.content;
+    }
+    updateWordCount();
+    showToast('已载入版本，可在右侧编辑器继续修改','success');
+}
+function updateWordCount(){
+    const v = document.getElementById('mainEditor').value;
+    document.getElementById('editorWordCount').textContent = countWords(v) + ' 字';
+}
+async function withLLMOrDemo(fn, prompt, parse){
+    if(settings.useDemo){
+        await sleep(500);
+        return fn(prompt);
+    }
+    const raw = await callLLM(prompt, { maxTokens: 2000 });
+    return parse(raw);
+}
+async function optimizeContent(){
+    const content = document.getElementById('mainEditor').value.trim();
+    if(!content){ showToast('编辑器内暂无文案，请先填入内容','error'); return; }
+    const platform = document.getElementById('genPlatformSel').value;
+    const len = document.getElementById('genLenSel').value;
+    const instr = document.getElementById('genInstr').value.trim();
+    showToast('AI 正在优化文案，请等待...','info');
+    try {
+        const prompt = `请对下面文案进行优化改写。目标平台：${platform}；篇幅要求：${len}；额外要求：${instr||'无'}。直接输出优化后的完整文案，不要任何解释、不要标题前缀。\n\n原文：\n${content}`;
+        const result = await withLLMOrDemo(
+            () => '【优化版】' + content.slice(0, 200) + '\n\n（演示模式生成，请配置 API 后获取真实优化结果）',
+            prompt,
+            raw => raw
+        );
+        document.getElementById('mainEditor').value = result;
+        updateWordCount();
+        showToast('✅ 优化完成','success');
+    } catch(e){
+        console.error(e);
+        showToast('优化失败：' + (e.demoMode ? '请先配置 API 或开启演示模式' : e.message),'error');
+    }
+}
+async function batchRewrite(){
+    const content = document.getElementById('mainEditor').value.trim();
+    if(!content){ showToast('编辑器内暂无文案，请先填入内容','error'); return; }
+    showToast('开始生成 3 个差异化版本，请等待...','info');
+    try {
+        const prompt = `对下面文案进行改写，输出 3 个差异化版本，风格分别是：简洁干货、共情种草、深度专业。用 JSON 数组输出，每个元素是对象 {"style":"风格名","content":"完整文案"}，不要额外文字。\n\n原文：\n${content}`;
+        const result = await withLLMOrDemo(
+            () => JSON.stringify([
+                { style:'简洁干货', content:'【简洁干货】' + content.slice(0,120) + '\n（演示数据）' },
+                { style:'共情种草', content:'【共情种草】' + content.slice(0,120) + '\n（演示数据）' },
+                { style:'深度专业', content:'【深度专业】' + content.slice(0,120) + '\n（演示数据）' }
+            ]),
+            prompt,
+            raw => { const arr = extractJSON(raw); return Array.isArray(arr) ? arr : JSON.parse('[' + raw + ']'); }
+        );
+        const arr = Array.isArray(result) ? result : JSON.parse(result);
+        arr.forEach(x=>pushVersion('文案', '【' + (x.style||'版本') + '】\n' + (x.content||'')));
+        showToast('✅ 批量改写完成，已加入版本仓库','success');
+    } catch(e){
+        console.error(e);
+        showToast('批量改写失败：' + (e.demoMode ? '请先配置 API 或开启演示模式' : e.message),'error');
+    }
+}
+async function batchGenTitles(){
+    const content = document.getElementById('mainEditor').value.trim();
+    if(!content){ showToast('请先在编辑器填写文案内容','error'); return; }
+    showToast('正在生成标题...','info');
+    try {
+        const prompt = `根据下面文案内容，生成 6 个高点击率标题，用 JSON 字符串数组输出，不要额外文字。\n\n文案：\n${content.slice(0,800)}`;
+        const result = await withLLMOrDemo(
+            () => JSON.stringify(['标题1：看完少加班1小时','标题2：' + content.slice(0,20) + '实测','标题3：打工人必看','标题4：亲测有效','标题5：效率翻倍','标题6：别再无效加班了']),
+            prompt,
+            raw => extractJSON(raw)
+        );
+        const arr = Array.isArray(result) ? result : JSON.parse(result);
+        pushVersion('标题', arr.map(String).join('\n'));
+        showToast('✅ 标题生成完成','success');
+    } catch(e){
+        console.error(e);
+        showToast('标题生成失败：' + (e.demoMode ? '请先配置 API 或开启演示模式' : e.message),'error');
+    }
+}
+async function batchGenTags(){
+    const content = document.getElementById('mainEditor').value.trim();
+    if(!content){ showToast('请先在编辑器填写文案内容','error'); return; }
+    showToast('正在生成话题标签...','info');
+    try {
+        const prompt = `根据下面文案内容，生成 8 个适合发布的话题标签（每个以#开头），用 JSON 字符串数组输出，不要额外文字。\n\n文案：\n${content.slice(0,800)}`;
+        const result = await withLLMOrDemo(
+            () => JSON.stringify(['#AI工具','#职场效率','#打工人必备','#效率神器','#干货分享','#职场干货','#提效','#实用工具']),
+            prompt,
+            raw => extractJSON(raw)
+        );
+        const arr = Array.isArray(result) ? result : JSON.parse(result);
+        pushVersion('标签', arr.map(String).join(' '));
+        showToast('✅ 标签生成完成，点击版本即可插入','success');
+    } catch(e){
+        console.error(e);
+        showToast('标签生成失败：' + (e.demoMode ? '请先配置 API 或开启演示模式' : e.message),'error');
+    }
+}
+function saveDraft(){
+    const content = document.getElementById('mainEditor').value;
+    if(!content.trim()){ showToast('编辑器为空，无需保存','error'); return; }
+    drafts.unshift({ id: uid(), content, title: (content.split('\n')[0]||'').slice(0,30), updatedAt: fmtDateTime(new Date()) });
+    if(drafts.length > 20) drafts = drafts.slice(0, 20);
+    save(KEYS.drafts, drafts);
+    showToast('草稿已保存（最多保留 20 份）','success');
+}
+function openPreview(){
+    const content = document.getElementById('mainEditor').value;
+    if(!content.trim()){ showToast('编辑器为空','error'); return; }
+    document.getElementById('previewTitle').textContent = '文案预览';
+    document.getElementById('previewBody').textContent = content;
+    document.getElementById('previewModal').classList.remove('hidden');
+}
+function closePreview(){ document.getElementById('previewModal').classList.add('hidden'); }
+function sendToReview(){
+    const content = document.getElementById('mainEditor').value.trim();
+    if(!content){ showToast('编辑器为空，无法提交','error'); return; }
+    const platform = document.getElementById('genPlatformSel').value;
+    const title = (content.split('\n')[0]||'').slice(0,40) || '未命名文案';
+    articles.unshift({
+        id: uid(), platform, title, content, keyword: lastTask ? lastTask.keyword : '',
+        status: '待审核', wordCount: countWords(content), createdAt: fmtDateTime(new Date()),
+        isDemo: false, reviewNote: '', publish_time: '', tags: []
+    });
+    save(KEYS.articles, articles);
+    showToast('已提交审核，可在「人工审核」查看','success');
+}
+
+/* ==================== 渲染：Tab4 人工审核 ==================== */
+function renderReview(){
+    const filter = document.getElementById('reviewFilterSel').value;
+    const dom = document.getElementById('reviewTbody');
+    const counts = { '待审核':0, '已通过':0, '已驳回':0 };
+    articles.forEach(a=>{ if(counts[a.status] !== undefined) counts[a.status]++; });
+    document.getElementById('reviewCounts').textContent =
+        `待审核 ${counts['待审核']} · 已通过 ${counts['已通过']} · 已驳回 ${counts['已驳回']}`;
+    const list = filter === '全部' ? articles : articles.filter(a=>a.status === filter);
+    if(!list.length){
+        dom.innerHTML = '<tr><td colspan="6" class="py-6 text-center text-slate-400">暂无稿件，先去「素材采集」运行任务生成</td></tr>';
+        return;
+    }
+    dom.innerHTML = list.map(a=>`
+        <tr class="border-b border-gray-100">
+            <td class="py-3 max-w-[280px] truncate">${esc(a.title)}</td>
+            <td class="py-3">${platformIcon(a.platform)} ${esc(a.platform)}</td>
+            <td class="py-3 max-w-[160px] truncate text-slate-500">${esc(a.keyword||'-')}</td>
+            <td class="py-3 text-slate-500">${esc(a.createdAt)}</td>
+            <td class="py-3"><span class="px-2 py-0.5 rounded text-xs ${STATUS_STYLE[a.status]||'bg-slate-100'}">${a.status}</span></td>
+            <td class="py-3 whitespace-nowrap">
+                <button class="text-primary mr-3" data-action="review-view" data-id="${a.id}">查看</button>
+                <button class="text-succgreen mr-3" data-action="review-pass" data-id="${a.id}">通过</button>
+                <button class="text-ytred" data-action="review-reject" data-id="${a.id}">驳回</button>
+            </td>
+        </tr>`).join('');
+}
+function openReviewModal(id){
+    const a = articles.find(x=>x.id === id);
+    if(!a) return;
+    currentReviewId = id;
+    document.getElementById('reviewModalTitle').textContent = '稿件审核：' + a.title;
+    document.getElementById('reviewContent').value = a.content;
+    document.getElementById('reviewModalMeta').innerHTML =
+        `<span>平台：${esc(a.platform)}</span><span>状态：${a.status}</span><span>字数：${a.wordCount}</span><span>创建：${esc(a.createdAt)}</span>`;
+    document.getElementById('reviewModal').classList.remove('hidden');
+}
+function closeReviewModal(){
+    document.getElementById('reviewModal').classList.add('hidden');
+    currentReviewId = null;
+}
+function reviewSave(){
+    const a = articles.find(x=>x.id === currentReviewId);
+    if(!a) return;
+    a.content = document.getElementById('reviewContent').value;
+    a.wordCount = countWords(a.content);
+    save(KEYS.articles, articles);
+    renderReview(); renderArticlesPreview();
+    showToast('修改已保存','success');
+}
+function reviewAction(status){
+    const a = articles.find(x=>x.id === currentReviewId);
+    if(!a) return;
+    a.status = status;
+    a.reviewedAt = fmtDateTime(new Date());
+    save(KEYS.articles, articles);
+    renderReview(); renderArticlesPreview(); renderPools(); renderScheduleTable();
+    closeReviewModal();
+    showToast(status === '已通过' ? '✅ 稿件已通过，可在排期发布中拖拽排期' : '稿件已驳回','success');
+}
+function quickReview(id, status){
+    const a = articles.find(x=>x.id === id);
+    if(!a) return;
+    a.status = status;
+    a.reviewedAt = fmtDateTime(new Date());
+    save(KEYS.articles, articles);
+    renderReview(); renderArticlesPreview(); renderPools(); renderScheduleTable();
+    showToast(status === '已通过' ? '✅ 稿件已通过' : '稿件已驳回','success');
+}
+
+/* ==================== 渲染：Tab5 排期发布 ==================== */
+function renderPools(){
+    const dom = document.getElementById('dragSourcePool');
+    const approved = articles.filter(a=>a.status === '已通过');
+    if(!approved.length){
+        dom.innerHTML = '<div class="empty-hint">暂无已通过稿件，请先在「人工审核」通过稿件</div>';
+        return;
+    }
+    const scheduledIds = new Set(schedules.map(s=>s.articleId));
+    dom.innerHTML = approved.map(a=>`
+        <div draggable="true" data-id="${a.id}" class="border border-gray-300 p-2 rounded draggable-item bg-white flex justify-between items-center gap-2">
+            <span class="truncate">${platformIcon(a.platform)} ${esc(a.title)}</span>
+            ${scheduledIds.has(a.id) ? '<span class="text-xs text-primary shrink-0">已排期</span>' : ''}
+        </div>`).join('');
+    bindPoolDrag();
+}
+function bindPoolDrag(){
+    document.querySelectorAll('#dragSourcePool .draggable-item').forEach(item=>{
+        item.addEventListener('dragstart', e=>{
+            dragArticleId = item.dataset.id;
+            e.dataTransfer.effectAllowed = 'move';
+        });
+        item.addEventListener('dragend', ()=>{ dragArticleId = null; });
+    });
+}
+function renderCalendar(){
+    const title = `${calYear}年${calMonth+1}月`;
+    document.getElementById('calTitle').textContent = title;
+    const wrap = document.getElementById('calendarWrap');
+    const weekdays = ['周一','周二','周三','周四','周五','周六','周日'];
+    const firstDay = new Date(calYear, calMonth, 1);
+    const startOffset = (firstDay.getDay() + 6) % 7;
+    const daysInMonth = new Date(calYear, calMonth+1, 0).getDate();
+    const todayStr = toDateStr(new Date());
+    let html = weekdays.map(w=>`<div class="text-center text-sm text-slate-500 py-2">${w}</div>`).join('');
+    for(let i=0;i<startOffset;i++) html += '<div></div>';
+    for(let day=1; day<=daysInMonth; day++){
+        const dateStr = `${calYear}-${pad(calMonth+1)}-${pad(day)}`;
+        const items = schedules.filter(s=>s.date === dateStr);
+        const isToday = dateStr === todayStr;
+        html += `<div class="cal-cell calendar-drop-area p-2 rounded ${isToday?'today':''}" data-date="${dateStr}">
+            <div class="text-xs font-medium text-slate-500 mb-1 ${isToday?'text-primary':''}">${day}${isToday?' 今天':''}</div>
+            ${items.map(s=>`
+                <div class="schedule-chip rounded p-1 text-[11px] mb-1 ${s.status==='已发布'?'bg-green-50 text-green-600':'bg-primary/10 text-primary'}" data-action="sch-info" data-id="${s.id}">
+                    ${platformIcon(s.platform)} <span class="truncate inline-block max-w-[110px] align-bottom">${esc(s.title)}</span>
+                </div>`).join('')}
+        </div>`;
+    }
+    wrap.innerHTML = html;
+}
+function changeMonth(delta){
+    const d = new Date(calYear, calMonth + delta, 1);
+    calYear = d.getFullYear(); calMonth = d.getMonth();
+    renderCalendar();
+}
+function goToday(){
+    const now = new Date();
+    calYear = now.getFullYear(); calMonth = now.getMonth();
+    renderCalendar();
+}
+function createSchedule(articleId, dateStr, timeStr){
+    const a = articles.find(x=>x.id === articleId);
+    if(!a){ showToast('稿件不存在','error'); return; }
+    if(a.status !== '已通过'){ showToast('仅已通过的稿件可以排期','error'); return; }
+    schedules.push({ id: uid(), articleId, title: a.title, platform: a.platform, date: dateStr, time: timeStr || '12:00', status:'待发布', createdAt: fmtDateTime(new Date()) });
+    save(KEYS.schedule, schedules);
+    renderCalendar(); renderPools(); renderScheduleTable(); renderScheduleSelect();
+    showToast('✅ 已排期：' + dateStr + ' ' + (timeStr||'12:00'),'success');
+}
+function createScheduleFromForm(){
+    const articleId = document.getElementById('schedArticleSel').value;
+    const platform = document.getElementById('schedPlatformSel').value;
+    const dt = document.getElementById('schedTimeInput').value;
+    if(!articleId){ showToast('请选择稿件','error'); return; }
+    if(!dt){ showToast('请选择定时时间','error'); return; }
+    const a = articles.find(x=>x.id === articleId);
+    if(a) a.platform = platform;
+    save(KEYS.articles, articles);
+    const dateStr = dt.slice(0,10), timeStr = dt.slice(11,16);
+    createSchedule(articleId, dateStr, timeStr);
+}
+function renderScheduleSelect(){
+    const sel = document.getElementById('schedArticleSel');
+    const approved = articles.filter(a=>a.status === '已通过');
+    sel.innerHTML = approved.length
+        ? approved.map(a=>`<option value="${a.id}">${esc(a.title)}（${esc(a.platform)}）</option>`).join('')
+        : '<option value="">暂无已通过稿件</option>';
+}
+function renderScheduleTable(){
+    const dom = document.getElementById('scheduleTbody');
+    if(!schedules.length){
+        dom.innerHTML = '<tr><td colspan="5" class="py-6 text-center text-slate-400">暂无排期任务</td></tr>';
+        return;
+    }
+    const sorted = [...schedules].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time));
+    dom.innerHTML = sorted.map(s=>`
+        <tr class="border-b border-gray-100">
+            <td class="py-2 max-w-[280px] truncate">${esc(s.title)}</td>
+            <td class="py-2">${platformIcon(s.platform)} ${esc(s.platform)}</td>
+            <td class="py-2 text-slate-500">${esc(s.date)} ${esc(s.time)}</td>
+            <td class="py-2"><span class="px-2 py-0.5 rounded text-xs ${s.status==='已发布'?'bg-green-50 text-green-600':'bg-amber-50 text-amber-600'}">${s.status}</span></td>
+            <td class="py-2 whitespace-nowrap">
+                ${s.status==='待发布' ? `<button class="text-succgreen mr-3" data-action="sched-pub" data-id="${s.id}">标记已发布</button>` : ''}
+                <button class="text-ytred" data-action="sched-del" data-id="${s.id}">删除</button>
+            </td>
+        </tr>`).join('');
+}
+function markPublished(id){
+    const s = schedules.find(x=>x.id === id);
+    if(!s) return;
+    s.status = '已发布';
+    s.publishedAt = fmtDateTime(new Date());
+    save(KEYS.schedule, schedules);
+    renderCalendar(); renderScheduleTable();
+    showToast('已标记为发布','success');
+}
+function deleteSchedule(id){
+    const s = schedules.find(x=>x.id === id);
+    if(s && !confirm('确认删除排期：' + s.title + '？')) return;
+    schedules = schedules.filter(x=>x.id !== id);
+    save(KEYS.schedule, schedules);
+    renderCalendar(); renderScheduleTable(); renderPools();
+    showToast('排期已删除','info');
+}
+function exportScheduleCSV(){
+    if(!schedules.length){ showToast('暂无排期数据','error'); return; }
+    const rows = [['标题','平台','日期','时间','状态'].join(',')];
+    [...schedules].sort((a,b)=>(a.date+a.time).localeCompare(b.date+b.time)).forEach(s=>{
+        rows.push([`"${s.title.replace(/"/g,'""')}"`, s.platform, s.date, s.time, s.status].join(','));
+    });
+    downloadFile('排期任务_' + toDateStr(new Date()) + '.csv', '\ufeff' + rows.join('\n'), 'text/csv');
+}
+
+/* ==================== 导出 / 备份 ==================== */
+function downloadFile(name, content, type){
+    const blob = new Blob([content], { type: type || 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url; a.download = name;
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url), 1000);
+}
+function exportMarkdown(){
+    const list = articles.filter(a=>lastTask ? lastTask.articleIds.includes(a.id) : true);
+    if(!list.length){ showToast('当前暂无 AI 生成文案，运行任务后再导出！','error'); return; }
+    const keyword = lastTask ? lastTask.keyword : '全部';
+    let md = `# 内容运营文案合集｜${keyword}\n\n`;
+    md += `> 导出时间：${fmtDateTime(new Date())}\n`;
+    md += `> 来源：内容运营工作台` + (lastTask && lastTask.isDemo ? '（演示数据）' : '') + `\n\n`;
+    list.forEach(a=>{
+        md += `## ${a.title}\n\n`;
+        md += `- 平台：${a.platform}\n`;
+        md += `- 状态：${a.status}\n`;
+        md += `- 关键词：${a.keyword||'-'}\n`;
+        md += `- 字数：约 ${a.wordCount} 字\n`;
+        md += `- 创建时间：${a.createdAt}\n`;
+        md += `- 推荐发布：${a.publish_time || '待定'}\n`;
+        if(a.tags && a.tags.length) md += `- 标签：${a.tags.join(' ')}\n`;
+        md += `\n${a.content}\n\n---\n\n`;
+    });
+    downloadFile(`运营文案_${keyword}.md`, md, 'text/markdown;charset=utf-8');
+    showToast('Markdown 文件下载完成！','success');
+}
+function exportBackup(){
+    const backup = {
+        app: '内容运营工作台',
+        version: 2,
+        exportedAt: new Date().toISOString(),
+        settings, articles, materials, lastTask, taskHistory, versions, drafts, schedules
+    };
+    downloadFile('内容运营工作台备份_' + toDateStr(new Date()) + '.json', JSON.stringify(backup, null, 2), 'application/json');
+    showToast('备份已导出','success');
+}
+function importBackup(ev){
+    const file = ev.target.files && ev.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = function(){
+        try {
+            const data = JSON.parse(reader.result);
+            if(!data || data.app !== '内容运营工作台') throw new Error('不是本工具导出的备份文件');
+            settings = data.settings || settings;
+            articles = Array.isArray(data.articles) ? data.articles : [];
+            materials = Array.isArray(data.materials) ? data.materials : [];
+            lastTask = data.lastTask || null;
+            taskHistory = Array.isArray(data.taskHistory) ? data.taskHistory : [];
+            versions = Array.isArray(data.versions) ? data.versions : [];
+            drafts = Array.isArray(data.drafts) ? data.drafts : [];
+            schedules = Array.isArray(data.schedules) ? data.schedules : [];
+            saveAll();
+            refreshAll();
+            showToast('✅ 备份已恢复','success');
+        } catch(e){
+            console.error(e);
+            showToast('恢复失败：' + e.message,'error');
+        } finally {
+            ev.target.value = '';
+        }
+    };
+    reader.readAsText(file, 'utf-8');
+}
+function saveAll(){
+    save(KEYS.settings, settings); save(KEYS.articles, articles); save(KEYS.materials, materials);
+    save(KEYS.lastTask, lastTask); save(KEYS.history, taskHistory); save(KEYS.versions, versions);
+    save(KEYS.drafts, drafts); save(KEYS.schedule, schedules);
+}
+
+/* ==================== 设置 ==================== */
+function openSettings(){
+    document.getElementById('apiBaseUrl').value = settings.baseUrl;
+    document.getElementById('apiKey').value = settings.apiKey;
+    document.getElementById('apiModel').value = settings.model;
+    document.getElementById('useDemoChk').checked = !!settings.useDemo;
+    document.getElementById('apiTimeout').value = settings.timeoutSec || 120;
+    document.getElementById('settingsModal').classList.remove('hidden');
+}
+function closeSettings(){ document.getElementById('settingsModal').classList.add('hidden'); }
+function saveSettings(){
+    settings = {
+        baseUrl: document.getElementById('apiBaseUrl').value.trim() || DEFAULT_SETTINGS.baseUrl,
+        apiKey: document.getElementById('apiKey').value.trim(),
+        model: document.getElementById('apiModel').value.trim(),
+        useDemo: document.getElementById('useDemoChk').checked,
+        timeoutSec: Math.max(10, Number(document.getElementById('apiTimeout').value) || 120)
+    };
+    save(KEYS.settings, settings);
+    updateDemoBadge();
+    closeSettings();
+    showToast(settings.useDemo ? '已保存：演示数据模式' : '已保存：真实 API 模式','success');
+}
+async function testConnection(){
+    const saved = settings;
+    settings = {
+        baseUrl: document.getElementById('apiBaseUrl').value.trim() || DEFAULT_SETTINGS.baseUrl,
+        apiKey: document.getElementById('apiKey').value.trim(),
+        model: document.getElementById('apiModel').value.trim(),
+        useDemo: false,
+        timeoutSec: Math.max(10, Number(document.getElementById('apiTimeout').value) || 120)
+    };
+    try {
+        showToast('正在测试连接...','info');
+        const text = await callLLM('请只回复四个字：连接成功', { maxTokens: 10, temperature: 0 });
+        showToast('✅ 连接成功：' + text,'success');
+    } catch(e){
+        console.error(e);
+        showToast('连接失败：' + (e.demoMode ? '请填写 API Key 和模型' : e.message),'error', 6000);
+    } finally {
+        settings = saved;
+    }
+}
+function updateDemoBadge(){
+    const badge = document.getElementById('demoBadge');
+    if(settings.useDemo){ badge.classList.remove('hidden'); } else { badge.classList.add('hidden'); }
+}
+
+/* ==================== 复制 ==================== */
+function copyText(text, msg){
+    const done = ()=>showToast(msg || '复制成功','success');
+    if(navigator.clipboard && navigator.clipboard.writeText){
+        navigator.clipboard.writeText(text).then(done).catch(()=>fallbackCopy(text, done));
+    } else {
+        fallbackCopy(text, done);
+    }
+}
+function fallbackCopy(text, done){
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+    document.body.appendChild(ta); ta.select();
+    try { document.execCommand('copy'); done(); } catch(e){ showToast('复制失败','error'); }
+    ta.remove();
+}
+
+/* ==================== 事件绑定 ==================== */
+function bindStaticEvents(){
+    // Tab 切换
+    document.querySelectorAll('.nav-tab-item').forEach(tab=>{
+        tab.onclick = ()=>switchTab(tab.dataset.tab);
+    });
+    // 标签按钮切换
+    document.querySelectorAll('.tag-btn').forEach(btn=>{
+        btn.onclick = ()=>btn.classList.toggle('active');
+    });
+    // 全局事件委托（动态内容按钮）
+    document.addEventListener('click', e=>{
+        const el = e.target.closest('[data-action]');
+        if(!el) return;
+        const action = el.dataset.action;
+        const id = el.dataset.id;
+        if(action === 'copy-art'){
+            const a = articles.find(x=>x.id === id);
+            if(a) copyText(a.content, '文案复制成功');
+        } else if(action === 'edit-art'){
+            const a = articles.find(x=>x.id === id);
+            if(a){ document.getElementById('mainEditor').value = a.content; updateWordCount(); switchTab('tab-generate'); showToast('已载入编辑器','success'); }
+        } else if(action === 'history-load'){
+            loadTaskHistory(id);
+        } else if(action === 'history-del'){
+            deleteTaskHistory(id);
+        } else if(action === 'idea-use'){
+            document.getElementById('keyword').value = el.dataset.title;
+            switchTab('tab-collect');
+            showToast('已填入关键词，可运行任务','success');
+        } else if(action === 'review-view'){
+            openReviewModal(id);
+        } else if(action === 'review-pass'){
+            quickReview(id, '已通过');
+        } else if(action === 'review-reject'){
+            quickReview(id, '已驳回');
+        } else if(action === 'ver-load'){
+            loadVersion(Number(id));
+        } else if(action === 'sch-info'){
+            const s = schedules.find(x=>x.id === id);
+            if(s){
+                if(s.status === '待发布'){
+                    if(confirm('标记为已发布？\n' + s.title + '（' + s.date + ' ' + s.time + '）')) markPublished(id);
+                } else {
+                    deleteSchedule(id);
+                }
+            }
+        } else if(action === 'sched-pub'){
+            markPublished(id);
+        } else if(action === 'sched-del'){
+            deleteSchedule(id);
+        }
+    });
+    // 审核筛选
+    document.getElementById('reviewFilterSel').onchange = renderReview;
+    // 热度门槛
+    document.getElementById('thresholdSel').onchange = renderTopicIdeas;
+    // 编辑器字数
+    document.getElementById('mainEditor').oninput = updateWordCount;
+    // 日历拖拽
+    const cal = document.getElementById('calendarWrap');
+    cal.addEventListener('dragover', e=>{
+        const cell = e.target.closest('.cal-cell');
+        if(cell){ e.preventDefault(); cell.classList.add('active-drop'); }
+    });
+    cal.addEventListener('dragleave', e=>{
+        const cell = e.target.closest('.cal-cell');
+        if(cell) cell.classList.remove('active-drop');
+    });
+    cal.addEventListener('drop', e=>{
+        e.preventDefault();
+        const cell = e.target.closest('.cal-cell');
+        if(!cell) return;
+        cell.classList.remove('active-drop');
+        const dateStr = cell.dataset.date;
+        if(!dragArticleId){ showToast('请从左侧稿件池拖拽','error'); return; }
+        createSchedule(dragArticleId, dateStr, '12:00');
+    });
+    // 模态框点遮罩关闭
+    ['settingsModal','reviewModal','previewModal'].forEach(id=>{
+        document.getElementById(id).addEventListener('click', e=>{
+            if(e.target.id === id) document.getElementById(id).classList.add('hidden');
+        });
+    });
+}
+
+/* ==================== 整体刷新 ==================== */
+function refreshAll(){
+    renderStats(); renderRank(); renderMaterials(); renderArticlesPreview();
+    renderTaskHistory(); renderTopicIdeas(); renderCompetitors(); renderChart();
+    renderVersionList(); renderReview(); renderCalendar(); renderPools();
+    renderScheduleTable(); renderScheduleSelect(); renderReviewFilterPreserve();
+    updateWordCount(); updateDemoBadge();
+}
+function renderReviewFilterPreserve(){ /* 保留当前筛选值 */ }
+
+/* ==================== 启动 ==================== */
+function init(){
+    settings = load(KEYS.settings, { ...DEFAULT_SETTINGS });
+    articles = load(KEYS.articles, []);
+    materials = load(KEYS.materials, []);
+    lastTask = load(KEYS.lastTask, null);
+    taskHistory = load(KEYS.history, []);
+    versions = load(KEYS.versions, []);
+    drafts = load(KEYS.drafts, []);
+    schedules = load(KEYS.schedule, []);
+    if(!load(KEYS.seeded, false)){
+        seedDemoData();
+        save(KEYS.seeded, true);
+    }
+    const now = new Date();
+    calYear = now.getFullYear(); calMonth = now.getMonth();
+    const dt = new Date(Date.now() + 3600000);
+    document.getElementById('schedTimeInput').value = toDateStr(dt) + 'T' + pad(dt.getHours()) + ':' + pad(dt.getMinutes());
+    if(!document.getElementById('monitorKeywords').value){
+        document.getElementById('monitorKeywords').value = lastTask ? lastTask.keyword : 'AI职场,效率工具,办公自动化';
+    }
+    bindStaticEvents();
+    refreshAll();
+}
+window.addEventListener('DOMContentLoaded', init);
+</script>
+</body>
+</html>
